@@ -1,5 +1,7 @@
 # GymFlow
 
+[![CI](https://github.com/Vujic04/GymFlow/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Vujic04/GymFlow/actions/workflows/ci.yml)
+
 Mikroservisna aplikacija za upravljanje teretanom (članovi, treninzi, rezervacije i notifikacije),
 razvijena kao DevOps projekat.
 
@@ -28,6 +30,15 @@ Svaki servis je zaseban Maven projekat:
 cd member-service
 ./mvnw clean test
 ```
+
+## CI pipeline
+
+GitHub Actions workflow (`.github/workflows/ci.yml`) se pokreće na svaki push i na svaki pull request ka `main`.
+Za svaki servis paralelno:
+
+1. build aplikacije (`./mvnw -B package`),
+2. izvršavanje svih testova,
+3. čuvanje test izveštaja i `.jar` fajla kao build artefakata.
 
 ## Health endpoint
 
