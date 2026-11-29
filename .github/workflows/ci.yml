@@ -39,3 +39,16 @@ jobs:
 
       - name: Build and test with Maven
         run: ./mvnw -B package
+
+      - name: Upload test reports
+        if: success() || failure()
+        uses: actions/upload-artifact@v5
+        with:
+          name: test-reports-${{ matrix.service }}
+          path: ${{ matrix.service }}/target/surefire-reports/
+
+      - name: Upload jar
+        uses: actions/upload-artifact@v5
+        with:
+          name: jar-${{ matrix.service }}
+          path: ${{ matrix.service }}/target/*.jar
