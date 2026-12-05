@@ -22,6 +22,12 @@ razvijena kao DevOps projekat.
 | booking-service      | 8083 | Rezervacije treninga (REST, reaktivno, RabbitMQ)       |
 | notification-service | 8084 | Notifikacije, prima poruke sa RabbitMQ-a               |
 
+## Dokumentacija
+
+- [member-service](member-service/README.md)
+- [training-service](training-service/README.md)
+- [CI pipeline](docs/ci-pipeline.md)
+
 ## Pokretanje testova
 
 Svaki servis je zaseban Maven projekat:
