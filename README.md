@@ -26,6 +26,7 @@ razvijena kao DevOps projekat.
 
 - [member-service](member-service/README.md)
 - [training-service](training-service/README.md)
+- [booking-service](booking-service/README.md)
 - [CI pipeline](docs/ci-pipeline.md)
 
 ## Pokretanje testova
