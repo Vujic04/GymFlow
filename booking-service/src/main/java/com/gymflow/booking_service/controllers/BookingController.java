@@ -1,11 +1,14 @@
 package com.gymflow.booking_service.controllers;
 
 import com.gymflow.booking_service.models.Booking;
+import com.gymflow.booking_service.services.BookingDetailsService;
 import com.gymflow.booking_service.services.BookingService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
+import reactor.core.publisher.Mono;
 
 import java.util.List;
 
@@ -15,6 +18,9 @@ public class BookingController {
 
     @Autowired
     private BookingService bookingService;
+
+    @Autowired
+    private BookingDetailsService bookingDetailsService;
 
     @GetMapping
     public ResponseEntity getAllBookings() {
@@ -34,6 +40,18 @@ public class BookingController {
         } catch (Exception ex) {
             return new ResponseEntity(ex.getMessage(), HttpStatus.NOT_FOUND);
         }
+    }
+
+    // Reaktivni endpoint: podaci o clanu i treningu se dohvataju paralelno preko WebClient-a
+    @GetMapping("/{bookingId}/details")
+    public Mono<ResponseEntity> getBookingDetails(@PathVariable("bookingId") Long id) {
+        return bookingDetailsService.getBookingDetails(id)
+                .map(details -> new ResponseEntity(details, HttpStatus.OK))
+                .onErrorResume(ex -> {
+                    if (ex instanceof ResponseStatusException statusEx)
+                        return Mono.just(new ResponseEntity(statusEx.getReason(), statusEx.getStatusCode()));
+                    return Mono.just(new ResponseEntity(ex.getMessage(), HttpStatus.INTERNAL_SERVER_ERROR));
+                });
     }
 
     @PostMapping
