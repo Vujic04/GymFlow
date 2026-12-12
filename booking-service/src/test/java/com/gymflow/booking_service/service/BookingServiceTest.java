@@ -120,6 +120,7 @@ public class BookingServiceTest {
         assertEquals(Booking.STATUS_CONFIRMED, result.getStatus());
         assertNotNull(result.getBookingDate());
         verify(bookingRepository, times(1)).save(newBooking);
+        verify(bookingEventPublisher, times(1)).publishBookingCreated(newBooking);
     }
 
     @Test
@@ -154,6 +155,7 @@ public class BookingServiceTest {
 
         assertEquals("Member is not active!", ex.getMessage());
         verify(bookingRepository, never()).save(any(Booking.class));
+        verify(bookingEventPublisher, never()).publishBookingCreated(any(Booking.class));
     }
 
     @Test
@@ -221,6 +223,7 @@ public class BookingServiceTest {
 
         assertEquals("Training is full!", ex.getMessage());
         verify(bookingRepository, never()).save(any(Booking.class));
+        verify(bookingEventPublisher, never()).publishBookingCreated(any(Booking.class));
     }
 
     @Test
@@ -235,6 +238,7 @@ public class BookingServiceTest {
 
         assertEquals(Booking.STATUS_CANCELLED, result.getStatus());
         verify(bookingRepository).save(booking);
+        verify(bookingEventPublisher, times(1)).publishBookingCancelled(booking);
     }
 
     @Test
@@ -248,6 +252,7 @@ public class BookingServiceTest {
 
         assertEquals("Booking is already cancelled!", ex.getMessage());
         verify(bookingRepository, never()).save(any(Booking.class));
+        verify(bookingEventPublisher, never()).publishBookingCancelled(any(Booking.class));
     }
 
     @Test
