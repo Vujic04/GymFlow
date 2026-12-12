@@ -2,15 +2,17 @@
 
 Servis za rezervacije treninga u teretani GymFlow. Rezervacija povezuje člana (member-service)
 i termin treninga (training-service). Pre snimanja rezervacije servis preko REST-a proverava
-podatke u ta dva servisa.
+podatke u ta dva servisa. Posle kreiranja ili otkazivanja rezervacije šalje poruku na RabbitMQ,
+iz koje notification-service pravi notifikaciju.
 
 | | |
 |---|---|
 | Port | `8083` |
 | Baza | PostgreSQL, `bookingdb` (testovi koriste H2) |
-| Health | `GET /actuator/health` |
-| Grane | `feature/booking-service`, `feature/booking-reactive` |
-| Komunikacija | REST (sinhrono, `RestTemplate`) i reaktivno (`WebClient`, `Mono`) ka member-service i training-service |
+| Message broker | RabbitMQ, `localhost:5672` (`guest` / `guest`) |
+| Health | `GET /actuator/health` (uključuje i status RabbitMQ veze) |
+| Grane | `feature/booking-service`, `feature/booking-reactive`, `feature/booking-rabbitmq` |
+| Komunikacija | REST (sinhrono, `RestTemplate`) i reaktivno (`WebClient`, `Mono`) ka member-service i training-service; Message Queue (asinhrono, RabbitMQ) ka notification-service |
 
 ## Model `Booking`
 
@@ -54,7 +56,8 @@ POST /booking { memberId, trainingId }
   2. GET {training.service.url}/training/{trainingId}  termin postoji
   3. baza: član nema već potvrđenu rezervaciju za isti termin
   4. baza: broj CONFIRMED rezervacija za termin < capacity
-  5. snimanje: bookingDate = sada, status = CONFIRMED   → 201
+  5. snimanje: bookingDate = sada, status = CONFIRMED
+  6. poruka BOOKING_CREATED na RabbitMQ                → 201
 ```
 
 Odgovori drugih servisa čitaju se kao `Map` (npr. `member.get("active")`, `training.get("capacity")`),
@@ -118,6 +121,51 @@ Greške:
 `WebClient` se pravi iz Spring-ovog `WebClient.Builder`-a (ubačenog sa `@Autowired`), tako da zadržava
 podrazumevana Spring podešavanja (npr. prenos trace-ova između servisa).
 
+## Asinhrona komunikacija: poruke na RabbitMQ
+
+```
+POST /booking                    PUT /booking/{id}/cancel
+     │                                  │
+     ▼                                  ▼
+ provere + snimanje                 status = CANCELLED
+     │                                  │
+     ▼                                  ▼
+ poruka "booking.created"           poruka "booking.cancelled"
+     │                                  │
+     └──────────► booking-exchange ◄────┘
+                        │ (booking.#)
+                        ▼
+              notification-queue ──► notification-service ──► notifikacija u bazi
+```
+
+| Element | Vrednost | Podešavanje |
+|---|---|---|
+| Exchange | `booking-exchange` (topic) | `gymflow.rabbitmq.exchange` |
+| Routing key, nova rezervacija | `booking.created` | `gymflow.rabbitmq.routing-key.created` |
+| Routing key, otkazivanje | `booking.cancelled` | `gymflow.rabbitmq.routing-key.cancelled` |
+
+Izgled poruke (JSON, isti format koji očekuje notification-service):
+
+```json
+{ "event": "BOOKING_CREATED", "bookingId": 5, "memberId": 1, "trainingId": 3, "status": "CONFIRMED" }
+```
+
+Poruke šalje klasa `BookingEventPublisher` preko `RabbitTemplate`-a (JSON konverter
+`Jackson2JsonMessageConverter`). booking-service i sam deklariše `booking-exchange`, pa slanje radi
+i pre nego što je notification-service ikada pokrenut. Red `notification-queue` pravi
+notification-service; dok on ne postoji, poslate poruke se gube.
+
+Pravila:
+
+| Situacija | Ponašanje |
+|---|---|
+| Rezervacija uspešno napravljena / otkazana | šalje se `BOOKING_CREATED` / `BOOKING_CANCELLED` |
+| Rezervacija odbijena (bilo koje pravilo ispod) | poruka se **ne** šalje |
+| RabbitMQ ne radi | rezervacija **svejedno uspeva**, greška slanja se samo upisuje u log |
+
+Da korisnik ne bi dugo čekao kada RabbitMQ ne radi, podešeno je
+`spring.rabbitmq.connection-timeout=2s`.
+
 ## Poslovna pravila
 
 | Pravilo | Poruka greške |
@@ -162,20 +210,50 @@ Rađeno kroz 6 commit-ova. Posle svakog commit-a pokrenuti su testovi (`./mvnw c
 | 5 | `Add integration tests for booking details endpoint` | 4 integraciona testa (MockMvc, H2, lažni `WebClient.Builder` kroz `@TestConfiguration`). |
 | 6 | `Update booking-service documentation` | Ovaj dokument. |
 
+### Grana `feature/booking-rabbitmq` (slanje poruka na RabbitMQ)
+
+Rađeno kroz 7 commit-ova. Posle svakog commit-a pokrenuti su testovi (`./mvnw clean test`).
+
+| # | Commit | Šta je urađeno |
+|---|---|---|
+| 1 | `Add AMQP dependency and RabbitMQ settings to booking-service` | `spring-boot-starter-amqp`, adresa RabbitMQ-a, `connection-timeout=2s`, exchange i routing key-evi u `application.properties`. |
+| 2 | `Add booking exchange and JSON message converter beans` | `@Bean` za `TopicExchange` i `Jackson2JsonMessageConverter` u `BookingServiceApplication`. |
+| 3 | `Add BookingEventPublisher` | Nova klasa: pravi `Map` poruku i šalje je preko `RabbitTemplate`-a; greška slanja se loguje i ne prosleđuje dalje. |
+| 4 | `Publish booking events on create and cancel` | `BookingService` posle uspešnog snimanja poziva publisher. U postojećim testovima `RabbitTemplate` je zamenjen mock-om. |
+| 5 | `Add BookingEventPublisher unit tests and update BookingService tests` | 3 unit testa za publisher; u `BookingServiceTest` dodate provere da se poruka šalje samo posle uspešne rezervacije i otkazivanja. |
+| 6 | `Add integration tests for booking events` | 4 integraciona testa (MockMvc, H2, `RabbitTemplate` kao `@MockitoBean`). |
+| 7 | `Update booking-service documentation` | Ovaj dokument. |
+
 ## Testovi
 
 | Klasa | Vrsta | Broj | Šta proverava |
 |---|---|---|---|
-| `BookingServiceTest` | unit (Mockito) | 17 | uspešna rezervacija, svako pravilo iz tabele iznad, nedostupni servisi, otkazivanje, brisanje |
+| `BookingServiceTest` | unit (Mockito) | 17 | uspešna rezervacija, svako pravilo iz tabele iznad, nedostupni servisi, otkazivanje, brisanje; poruka se šalje samo posle uspeha |
+| `BookingEventPublisherTest` | unit (Mockito) | 3 | tačan exchange, routing key i sadržaj poruke za oba događaja; RabbitMQ ne radi → bez greške |
 | `BookingDetailsServiceTest` | unit (StepVerifier) | 7 | uspeh, rezervacija/član/trening ne postoji, nedostupan servis, timeout, **paralelni pozivi** (dva servisa po 500 ms → ukupno ispod 900 ms) |
 | `BookingRepoTest` | repository (H2) | 4 | pretraga po članu, brojanje samo potvrđenih rezervacija, provera duplikata, snimanje |
 | `BookingControllerIntegrationTest` | integracioni (MockMvc + H2) | 9 | POST (uspeh, neaktivan član, pun termin, nedostupan servis), GET, cancel, DELETE, pretraga po članu |
 | `BookingDetailsIntegrationTest` | integracioni (MockMvc + H2) | 4 | `/details`: uspeh (200), rezervacija ne postoji (404), trening ne postoji (404), nedostupan servis (503) |
+| `BookingEventsIntegrationTest` | integracioni (MockMvc + H2) | 4 | POST šalje `booking.created`, cancel šalje `booking.cancelled`, odbijena rezervacija ne šalje ništa, rezervacija uspeva i kad RabbitMQ ne radi |
 | `BookingServiceApplicationTests` | contextLoads | 1 | aplikacija se podiže |
-| **Ukupno** | | **42** | |
+| **Ukupno** | | **49** | |
 
-Testovi ne zahtevaju pokrenute member-service i training-service: `RestTemplate` je zamenjen mock-om,
-a `WebClient` dobija lažne odgovore.
+Testovi ne zahtevaju pokrenute member-service i training-service ni RabbitMQ: `RestTemplate` i
+`RabbitTemplate` su zamenjeni mock-ovima, a `WebClient` dobija lažne odgovore. Provereno sa ugašenim
+RabbitMQ-om, pa testovi rade i u CI pipeline-u.
+
+## Provera celog toka (4 servisa + RabbitMQ)
+
+Pokrenuti su member-, training-, booking- i notification-service (H2 baze) i pravi RabbitMQ u Docker-u:
+
+| Korak | Rezultat |
+|---|---|
+| `POST /member` (8081), `POST /training` (8082) | član 1, trening 1 |
+| `POST /booking` `{"memberId":1,"trainingId":1}` (8083) | 201, `CONFIRMED` |
+| `GET /notification` (8084) | „Member 1 booked training 1 (booking 1).“ se pojavila sama |
+| `PUT /booking/1/cancel` | 200, `CANCELLED`; pojavila se „Member 1 cancelled booking 1 for training 1.“ |
+| `POST /booking` za trening 99 (ne postoji) | 400 `Training does not exist!`, nova notifikacija **nije** napravljena |
+| RabbitMQ ugašen, `POST /booking` | 201, rezervacija snimljena; u logu `Cannot send booking event ... Connection refused` |
 
 ## Pokretanje
 
@@ -185,7 +263,8 @@ Testovi (ne zahtevaju PostgreSQL ni druge servise):
 ./mvnw clean test
 ```
 
-Aplikacija (potrebna baza `bookingdb`, a za kreiranje rezervacije i pokrenuti member-service i training-service):
+Aplikacija (potrebna baza `bookingdb`, a za kreiranje rezervacije i pokrenuti member-service i training-service;
+za notifikacije i RabbitMQ (`docker start rabbitmq`) i notification-service):
 
 ```bash
 SPRING_DATASOURCE_PASSWORD=<lozinka> ./mvnw spring-boot:run
