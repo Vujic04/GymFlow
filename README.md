@@ -24,6 +24,7 @@ razvijena kao DevOps projekat.
 
 ## Dokumentacija
 
+- [api-gateway](api-gateway/README.md)
 - [member-service](member-service/README.md)
 - [training-service](training-service/README.md)
 - [booking-service](booking-service/README.md)
