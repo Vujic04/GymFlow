@@ -5,6 +5,7 @@ import com.gymflow.booking_service.repositories.BookingRepository;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -51,6 +52,10 @@ class BookingControllerIntegrationTest {
 
     @MockitoBean
     private RestTemplate restTemplate;
+
+    // u testovima se poruke ne salju na pravi RabbitMQ
+    @MockitoBean
+    private RabbitTemplate rabbitTemplate;
 
     @BeforeEach
     void cleanDatabase() {

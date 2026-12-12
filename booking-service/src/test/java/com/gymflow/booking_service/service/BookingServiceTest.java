@@ -2,6 +2,7 @@ package com.gymflow.booking_service.service;
 
 import com.gymflow.booking_service.models.Booking;
 import com.gymflow.booking_service.repositories.BookingRepository;
+import com.gymflow.booking_service.services.BookingEventPublisher;
 import com.gymflow.booking_service.services.BookingService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -41,6 +42,9 @@ public class BookingServiceTest {
 
     @Mock
     private RestTemplate restTemplate;
+
+    @Mock
+    private BookingEventPublisher bookingEventPublisher;
 
     @InjectMocks
     private BookingService bookingService;
@@ -116,6 +120,7 @@ public class BookingServiceTest {
         assertEquals(Booking.STATUS_CONFIRMED, result.getStatus());
         assertNotNull(result.getBookingDate());
         verify(bookingRepository, times(1)).save(newBooking);
+        verify(bookingEventPublisher, times(1)).publishBookingCreated(newBooking);
     }
 
     @Test
@@ -150,6 +155,7 @@ public class BookingServiceTest {
 
         assertEquals("Member is not active!", ex.getMessage());
         verify(bookingRepository, never()).save(any(Booking.class));
+        verify(bookingEventPublisher, never()).publishBookingCreated(any(Booking.class));
     }
 
     @Test
@@ -217,6 +223,7 @@ public class BookingServiceTest {
 
         assertEquals("Training is full!", ex.getMessage());
         verify(bookingRepository, never()).save(any(Booking.class));
+        verify(bookingEventPublisher, never()).publishBookingCreated(any(Booking.class));
     }
 
     @Test
@@ -231,6 +238,7 @@ public class BookingServiceTest {
 
         assertEquals(Booking.STATUS_CANCELLED, result.getStatus());
         verify(bookingRepository).save(booking);
+        verify(bookingEventPublisher, times(1)).publishBookingCancelled(booking);
     }
 
     @Test
@@ -244,6 +252,7 @@ public class BookingServiceTest {
 
         assertEquals("Booking is already cancelled!", ex.getMessage());
         verify(bookingRepository, never()).save(any(Booking.class));
+        verify(bookingEventPublisher, never()).publishBookingCancelled(any(Booking.class));
     }
 
     @Test
