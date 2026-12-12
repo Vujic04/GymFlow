@@ -2,6 +2,7 @@ package com.gymflow.booking_service.service;
 
 import com.gymflow.booking_service.models.Booking;
 import com.gymflow.booking_service.repositories.BookingRepository;
+import com.gymflow.booking_service.services.BookingEventPublisher;
 import com.gymflow.booking_service.services.BookingService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -41,6 +42,9 @@ public class BookingServiceTest {
 
     @Mock
     private RestTemplate restTemplate;
+
+    @Mock
+    private BookingEventPublisher bookingEventPublisher;
 
     @InjectMocks
     private BookingService bookingService;

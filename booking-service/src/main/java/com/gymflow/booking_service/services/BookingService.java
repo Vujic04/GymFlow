@@ -22,6 +22,9 @@ public class BookingService {
     @Autowired
     private RestTemplate restTemplate;
 
+    @Autowired
+    private BookingEventPublisher bookingEventPublisher;
+
     @Value("${member.service.url}")
     private String memberServiceUrl;
 
@@ -71,6 +74,7 @@ public class BookingService {
         newBooking.setStatus(Booking.STATUS_CONFIRMED);
         Booking result = bookingRepository.save(newBooking);
         if (result == null) throw new Exception("Cannot save this booking!");
+        bookingEventPublisher.publishBookingCreated(result);
         return result;
     }
 
@@ -80,7 +84,9 @@ public class BookingService {
         if (Booking.STATUS_CANCELLED.equals(booking.getStatus()))
             throw new Exception("Booking is already cancelled!");
         booking.setStatus(Booking.STATUS_CANCELLED);
-        return bookingRepository.save(booking);
+        Booking result = bookingRepository.save(booking);
+        bookingEventPublisher.publishBookingCancelled(result);
+        return result;
     }
 
     public void deleteBooking(Long bookingId) throws Exception {
