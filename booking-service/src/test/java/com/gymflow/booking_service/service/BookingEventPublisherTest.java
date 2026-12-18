@@ -35,12 +35,15 @@ public class BookingEventPublisherTest {
     @InjectMocks
     private BookingEventPublisher bookingEventPublisher;
 
+    private SimpleMeterRegistry meterRegistry;
+
     @BeforeEach
     void setUp() {
         ReflectionTestUtils.setField(bookingEventPublisher, "exchangeName", "booking-exchange");
         ReflectionTestUtils.setField(bookingEventPublisher, "createdRoutingKey", "booking.created");
         ReflectionTestUtils.setField(bookingEventPublisher, "cancelledRoutingKey", "booking.cancelled");
-        ReflectionTestUtils.setField(bookingEventPublisher, "meterRegistry", new SimpleMeterRegistry());
+        meterRegistry = new SimpleMeterRegistry();
+        ReflectionTestUtils.setField(bookingEventPublisher, "meterRegistry", meterRegistry);
     }
 
     private Booking booking(String status) {
@@ -83,5 +86,30 @@ public class BookingEventPublisherTest {
 
         // greska pri slanju se samo loguje, ne prosledjuje se dalje
         assertDoesNotThrow(() -> bookingEventPublisher.publishBookingCreated(booking(Booking.STATUS_CONFIRMED)));
+    }
+
+    private double eventCount(String event, String result) {
+        return meterRegistry.counter(BookingEventPublisher.METRIC_NAME, "event", event, "result", result).count();
+    }
+
+    @Test
+    public void testSentEventIsCounted() {
+        bookingEventPublisher.publishBookingCreated(booking(Booking.STATUS_CONFIRMED));
+        bookingEventPublisher.publishBookingCancelled(booking(Booking.STATUS_CANCELLED));
+
+        assertEquals(1.0, eventCount("BOOKING_CREATED", "sent"));
+        assertEquals(1.0, eventCount("BOOKING_CANCELLED", "sent"));
+        assertEquals(0.0, eventCount("BOOKING_CREATED", "failed"));
+    }
+
+    @Test
+    public void testFailedEventIsCounted() {
+        doThrow(new AmqpConnectException(new ConnectException("Connection refused")))
+                .when(rabbitTemplate).convertAndSend(anyString(), anyString(), any(Object.class));
+
+        bookingEventPublisher.publishBookingCreated(booking(Booking.STATUS_CONFIRMED));
+
+        assertEquals(1.0, eventCount("BOOKING_CREATED", "failed"));
+        assertEquals(0.0, eventCount("BOOKING_CREATED", "sent"));
     }
 }
