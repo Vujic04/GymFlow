@@ -2,6 +2,8 @@ package com.gymflow.training_service.controllers;
 
 import com.gymflow.training_service.models.Training;
 import com.gymflow.training_service.services.TrainingService;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -12,6 +14,8 @@ import java.util.List;
 @RestController
 @RequestMapping("/training")
 public class TrainingController {
+
+    private static final Logger log = LoggerFactory.getLogger(TrainingController.class);
 
     @Autowired
     private TrainingService trainingService;
@@ -42,6 +46,7 @@ public class TrainingController {
             Training addedTraining = trainingService.saveTraining(newTraining);
             return new ResponseEntity(addedTraining, HttpStatus.CREATED);
         } catch (Exception ex) {
+            log.warn("Cannot create training: {}", ex.getMessage());
             return new ResponseEntity(ex.getMessage(), HttpStatus.BAD_REQUEST);
         }
     }
@@ -52,6 +57,7 @@ public class TrainingController {
             Training updated = trainingService.updateTraining(id, updatedTraining);
             return ResponseEntity.ok(updated);
         } catch (Exception ex) {
+            log.warn("Cannot update training: {}", ex.getMessage());
             return new ResponseEntity(ex.getMessage(), HttpStatus.BAD_REQUEST);
         }
     }
@@ -62,6 +68,7 @@ public class TrainingController {
             trainingService.deleteTraining(id);
             return ResponseEntity.ok("Successfully deleted training!");
         } catch (Exception ex) {
+            log.warn("Cannot delete training: {}", ex.getMessage());
             return new ResponseEntity(ex.getMessage(), HttpStatus.NOT_FOUND);
         }
     }

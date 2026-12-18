@@ -3,6 +3,8 @@ package com.gymflow.booking_service.controllers;
 import com.gymflow.booking_service.models.Booking;
 import com.gymflow.booking_service.services.BookingDetailsService;
 import com.gymflow.booking_service.services.BookingService;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -15,6 +17,8 @@ import java.util.List;
 @RestController
 @RequestMapping("/booking")
 public class BookingController {
+
+    private static final Logger log = LoggerFactory.getLogger(BookingController.class);
 
     @Autowired
     private BookingService bookingService;
@@ -60,6 +64,7 @@ public class BookingController {
             Booking createdBooking = bookingService.createBooking(newBooking);
             return new ResponseEntity(createdBooking, HttpStatus.CREATED);
         } catch (Exception ex) {
+            log.warn("Cannot create booking: {}", ex.getMessage());
             return new ResponseEntity(ex.getMessage(), HttpStatus.BAD_REQUEST);
         }
     }
@@ -70,6 +75,7 @@ public class BookingController {
             Booking cancelledBooking = bookingService.cancelBooking(id);
             return ResponseEntity.ok(cancelledBooking);
         } catch (Exception ex) {
+            log.warn("Cannot cancel booking: {}", ex.getMessage());
             return new ResponseEntity(ex.getMessage(), HttpStatus.BAD_REQUEST);
         }
     }
@@ -80,6 +86,7 @@ public class BookingController {
             bookingService.deleteBooking(id);
             return ResponseEntity.ok("Successfully deleted booking!");
         } catch (Exception ex) {
+            log.warn("Cannot delete booking: {}", ex.getMessage());
             return new ResponseEntity(ex.getMessage(), HttpStatus.NOT_FOUND);
         }
     }

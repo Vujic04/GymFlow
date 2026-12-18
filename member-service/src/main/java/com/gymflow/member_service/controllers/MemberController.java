@@ -2,6 +2,8 @@ package com.gymflow.member_service.controllers;
 
 import com.gymflow.member_service.models.Member;
 import com.gymflow.member_service.services.MemberService;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -12,6 +14,8 @@ import java.util.List;
 @RestController
 @RequestMapping("/member")
 public class MemberController {
+
+    private static final Logger log = LoggerFactory.getLogger(MemberController.class);
 
     @Autowired
     private MemberService memberService;
@@ -42,6 +46,7 @@ public class MemberController {
             Member addedMember = memberService.saveMember(newMember);
             return new ResponseEntity(addedMember, HttpStatus.CREATED);
         } catch (Exception ex) {
+            log.warn("Cannot create member: {}", ex.getMessage());
             return new ResponseEntity(ex.getMessage(), HttpStatus.BAD_REQUEST);
         }
     }
@@ -52,6 +57,7 @@ public class MemberController {
             Member updated = memberService.updateMember(id, updatedMember);
             return ResponseEntity.ok(updated);
         } catch (Exception ex) {
+            log.warn("Cannot update member: {}", ex.getMessage());
             return new ResponseEntity(ex.getMessage(), HttpStatus.BAD_REQUEST);
         }
     }
@@ -62,6 +68,7 @@ public class MemberController {
             memberService.deleteMember(id);
             return ResponseEntity.ok("Successfully deleted member!");
         } catch (Exception ex) {
+            log.warn("Cannot delete member: {}", ex.getMessage());
             return new ResponseEntity(ex.getMessage(), HttpStatus.NOT_FOUND);
         }
     }
