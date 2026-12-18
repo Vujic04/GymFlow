@@ -2,6 +2,8 @@ package com.gymflow.booking_service.services;
 
 import com.gymflow.booking_service.models.Booking;
 import com.gymflow.booking_service.repositories.BookingRepository;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
@@ -15,6 +17,8 @@ import java.util.Map;
 
 @Service
 public class BookingService {
+
+    private static final Logger log = LoggerFactory.getLogger(BookingService.class);
 
     @Autowired
     private BookingRepository bookingRepository;
@@ -74,6 +78,7 @@ public class BookingService {
         newBooking.setStatus(Booking.STATUS_CONFIRMED);
         Booking result = bookingRepository.save(newBooking);
         if (result == null) throw new Exception("Cannot save this booking!");
+        log.info("Created booking {} for member {} and training {}", result.getBookingId(), result.getMemberId(), result.getTrainingId());
         bookingEventPublisher.publishBookingCreated(result);
         return result;
     }
@@ -85,6 +90,7 @@ public class BookingService {
             throw new Exception("Booking is already cancelled!");
         booking.setStatus(Booking.STATUS_CANCELLED);
         Booking result = bookingRepository.save(booking);
+        log.info("Cancelled booking {}", bookingId);
         bookingEventPublisher.publishBookingCancelled(result);
         return result;
     }
@@ -95,6 +101,7 @@ public class BookingService {
         if (!bookingRepository.existsById(bookingId))
             throw new Exception("Cannot find booking with this ID!");
         bookingRepository.deleteById(bookingId);
+        log.info("Deleted booking {}", bookingId);
     }
 
     private Map getMember(Long memberId) throws Exception {

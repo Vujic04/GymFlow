@@ -2,6 +2,8 @@ package com.gymflow.training_service.services;
 
 import com.gymflow.training_service.models.Training;
 import com.gymflow.training_service.repositories.TrainingRepository;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
@@ -9,6 +11,8 @@ import java.util.List;
 
 @Service
 public class TrainingService {
+
+    private static final Logger log = LoggerFactory.getLogger(TrainingService.class);
 
     @Autowired
     private TrainingRepository trainingRepository;
@@ -28,6 +32,7 @@ public class TrainingService {
         validateTraining(newTraining);
         Training result = trainingRepository.save(newTraining);
         if (result == null) throw new Exception("Cannot save this training!");
+        log.info("Created training {} ({}, capacity {})", result.getTrainingId(), result.getName(), result.getCapacity());
         return result;
     }
 
@@ -40,7 +45,9 @@ public class TrainingService {
         training.setTrainerName(updatedTraining.getTrainerName());
         training.setStartTime(updatedTraining.getStartTime());
         training.setCapacity(updatedTraining.getCapacity());
-        return trainingRepository.save(training);
+        Training result = trainingRepository.save(training);
+        log.info("Updated training {}", trainingId);
+        return result;
     }
 
     public void deleteTraining(Long trainingId) throws Exception {
@@ -49,6 +56,7 @@ public class TrainingService {
         if (!trainingRepository.existsById(trainingId))
             throw new Exception("Cannot find training with this ID!");
         trainingRepository.deleteById(trainingId);
+        log.info("Deleted training {}", trainingId);
     }
 
     public List<Training> searchTrainingsByTrainer(String trainerName) {

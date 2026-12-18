@@ -10,6 +10,7 @@ razvijena kao DevOps projekat.
 - Java 17, Spring Boot 3.5, Maven
 - PostgreSQL
 - RabbitMQ
+- Micrometer (metrike u Prometheus formatu), Zipkin (trace-ovi)
 - GitHub Actions
 
 ## Servisi
@@ -30,6 +31,7 @@ razvijena kao DevOps projekat.
 - [booking-service](booking-service/README.md)
 - [notification-service](notification-service/README.md)
 - [CI pipeline](docs/ci-pipeline.md)
+- [Observability: logovi, metrike i trace-ovi](docs/observability.md)
 
 ## Pokretanje testova
 

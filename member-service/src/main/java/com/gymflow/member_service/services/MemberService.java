@@ -2,6 +2,8 @@ package com.gymflow.member_service.services;
 
 import com.gymflow.member_service.models.Member;
 import com.gymflow.member_service.repositories.MemberRepository;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
@@ -10,6 +12,8 @@ import java.util.Optional;
 
 @Service
 public class MemberService {
+
+    private static final Logger log = LoggerFactory.getLogger(MemberService.class);
 
     @Autowired
     private MemberRepository memberRepository;
@@ -32,6 +36,7 @@ public class MemberService {
             throw new Exception("Member with this email already exists!");
         Member result = memberRepository.save(newMember);
         if (result == null) throw new Exception("Cannot save this member!");
+        log.info("Created member {}", result.getMemberId());
         return result;
     }
 
@@ -48,7 +53,9 @@ public class MemberService {
         member.setEmail(updatedMember.getEmail());
         member.setMembershipType(updatedMember.getMembershipType());
         member.setActive(updatedMember.isActive());
-        return memberRepository.save(member);
+        Member result = memberRepository.save(member);
+        log.info("Updated member {}", memberId);
+        return result;
     }
 
     public void deleteMember(Long memberId) throws Exception {
@@ -57,6 +64,7 @@ public class MemberService {
         if (!memberRepository.existsById(memberId))
             throw new Exception("Cannot find member with this ID!");
         memberRepository.deleteById(memberId);
+        log.info("Deleted member {}", memberId);
     }
 
     public List<Member> getMembersByType(String membershipType) {
