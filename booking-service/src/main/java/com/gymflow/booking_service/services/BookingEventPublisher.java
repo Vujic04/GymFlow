@@ -1,6 +1,7 @@
 package com.gymflow.booking_service.services;
 
 import com.gymflow.booking_service.models.Booking;
+import io.micrometer.core.instrument.MeterRegistry;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
@@ -20,8 +21,14 @@ public class BookingEventPublisher {
 
     private static final Logger log = LoggerFactory.getLogger(BookingEventPublisher.class);
 
+    // Sopstvena metrika: gymflow_booking_events_total{event="BOOKING_CREATED", result="sent" ili "failed"}
+    public static final String METRIC_NAME = "gymflow.booking.events";
+
     @Autowired
     private RabbitTemplate rabbitTemplate;
+
+    @Autowired
+    private MeterRegistry meterRegistry;
 
     @Value("${gymflow.rabbitmq.exchange}")
     private String exchangeName;
@@ -52,8 +59,10 @@ public class BookingEventPublisher {
         try {
             rabbitTemplate.convertAndSend(exchangeName, routingKey, event);
             log.info("Sent booking event to {} with routing key {}: {}", exchangeName, routingKey, event);
+            meterRegistry.counter(METRIC_NAME, "event", eventType, "result", "sent").increment();
         } catch (Exception ex) {
             log.error("Cannot send booking event {}: {}", event, ex.getMessage());
+            meterRegistry.counter(METRIC_NAME, "event", eventType, "result", "failed").increment();
         }
     }
 }

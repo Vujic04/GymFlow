@@ -3,6 +3,8 @@ package com.gymflow.notification_service.service;
 import com.gymflow.notification_service.models.Notification;
 import com.gymflow.notification_service.services.BookingEventListener;
 import com.gymflow.notification_service.services.NotificationService;
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 
@@ -10,6 +12,7 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.amqp.AmqpRejectAndDontRequeueException;
+import org.springframework.test.util.ReflectionTestUtils;
 
 import java.time.LocalDateTime;
 import java.util.Map;
@@ -27,6 +30,11 @@ public class BookingEventListenerTest {
 
     @InjectMocks
     private BookingEventListener bookingEventListener;
+
+    @BeforeEach
+    void setUp() {
+        ReflectionTestUtils.setField(bookingEventListener, "meterRegistry", new SimpleMeterRegistry());
+    }
 
     @Test
     public void testHandleBookingEventCallsService() throws Exception {

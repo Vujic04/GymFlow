@@ -2,6 +2,7 @@ package com.gymflow.booking_service.service;
 
 import com.gymflow.booking_service.models.Booking;
 import com.gymflow.booking_service.services.BookingEventPublisher;
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -39,6 +40,7 @@ public class BookingEventPublisherTest {
         ReflectionTestUtils.setField(bookingEventPublisher, "exchangeName", "booking-exchange");
         ReflectionTestUtils.setField(bookingEventPublisher, "createdRoutingKey", "booking.created");
         ReflectionTestUtils.setField(bookingEventPublisher, "cancelledRoutingKey", "booking.cancelled");
+        ReflectionTestUtils.setField(bookingEventPublisher, "meterRegistry", new SimpleMeterRegistry());
     }
 
     private Booking booking(String status) {
