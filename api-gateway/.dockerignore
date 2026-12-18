@@ -1,0 +1,20 @@
+# Build output and logs (the jar is built inside the image)
+target/
+logs/
+*.log
+
+# Maven wrapper is not needed, the build stage uses the maven image
+mvnw
+mvnw.cmd
+.mvn/
+
+# IDE and VCS files
+.idea/
+*.iml
+.vscode/
+.git/
+
+# Docs and Docker files themselves
+README.md
+Dockerfile
+.dockerignore
