@@ -6,7 +6,7 @@ Continuous Integration za GymFlow, realizovan kroz GitHub Actions.
 |---|---|
 | Fajl | `.github/workflows/ci.yml` |
 | Alat | GitHub Actions |
-| Grana | `feature/ci-pipeline` (PR #2) |
+| Grane | `feature/ci-pipeline` (PR #2), `feature/e2e-tests` (job `e2e`) |
 
 ## Kada se pokreće
 
@@ -34,6 +34,40 @@ Koraci u svakom job-u:
 | 5 | Upload jar | `target/*.jar` kao artefakt `jar-<servis>` |
 
 Ako bilo koji test padne, job je neuspešan i PR prikazuje crvenu proveru.
+
+## Job `e2e`: end-to-end testovi
+
+Pokreće se **tek kada svih 5 build job-ova prođe** (`needs: build`) i testira ceo sistem zajedno
+(vidi [e2e-tests/README.md](../e2e-tests/README.md)).
+
+```
+build (5 servisa paralelno) ──► e2e
+```
+
+PostgreSQL, RabbitMQ i Zipkin se podižu kao **service containers** na GitHub-ovoj mašini i brišu se
+posle job-a. Lozinka baze je `postgres` (ista kao podrazumevana u `application.properties`), pa nikakva
+prava lozinka nije potrebna.
+
+| Kontejner | Image | Port |
+|---|---|---|
+| PostgreSQL | `postgres:18` | 5432 |
+| RabbitMQ | `rabbitmq:4-management` | 5672 |
+| Zipkin | `openzipkin/zipkin` | 9411 |
+
+| # | Korak | Opis |
+|---|---|---|
+| 1 | Checkout repository | preuzimanje koda |
+| 2 | Set up JDK 17 | Temurin 17 i keš Maven zavisnosti |
+| 3 | Download service jars | preuzima artefakte `jar-*` koje je napravio build job, tj. testiraju se **isti** jar-ovi |
+| 4 | Create databases | `memberdb`, `trainingdb`, `bookingdb`, `notificationdb` |
+| 5 | Start services | svih 5 servisa sa `java -jar` u pozadini, konzola u `logs/` |
+| 6 | Wait for services | čeka da `/actuator/health` svakog servisa odgovori (najviše 2 min po servisu) |
+| 7 | Run e2e tests | `./mvnw -B test` u `e2e-tests` |
+| 8 | Upload e2e test reports | artefakt `test-reports-e2e` |
+| 9 | Upload service logs | artefakt `service-logs-e2e` (konzola i JSON logovi servisa), koristan kada test padne |
+
+Job je pre prvog push-a lokalno isproban sa istim koracima: privremeni PostgreSQL 18 u Docker-u,
+pravi jar-ovi i `java -jar`, rezultat 19/19.
 
 ## Plan rada
 
@@ -63,5 +97,6 @@ CI je uveden odmah posle prvog servisa, da bi svaki naredni pull request automat
 | Šta | Kontrolna tačka |
 |---|---|
 | Docker build svakog servisa | KT5 |
+| e2e job nad sistemom pokrenutim kroz docker compose umesto `java -jar` | KT6 |
 | Pokretanje sistema kroz docker compose | KT6 |
 | Statička analiza koda | KT7 |

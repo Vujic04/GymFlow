@@ -30,6 +30,7 @@ razvijena kao DevOps projekat.
 - [training-service](training-service/README.md)
 - [booking-service](booking-service/README.md)
 - [notification-service](notification-service/README.md)
+- [e2e-tests](e2e-tests/README.md)
 - [CI pipeline](docs/ci-pipeline.md)
 - [Observability: logovi, metrike i trace-ovi](docs/observability.md)
 
@@ -42,6 +43,14 @@ cd member-service
 ./mvnw clean test
 ```
 
+End-to-end testovi (`e2e-tests/`) testiraju ceo sistem preko gateway-a, pa zahtevaju pokrenutih
+svih 5 servisa, RabbitMQ i Zipkin:
+
+```bash
+cd e2e-tests
+./mvnw clean test
+```
+
 ## CI pipeline
 
 GitHub Actions workflow (`.github/workflows/ci.yml`) se pokreće na svaki push i na svaki pull request ka `main`.
@@ -50,6 +59,9 @@ Za svaki servis paralelno:
 1. build aplikacije (`./mvnw -B package`),
 2. izvršavanje svih testova,
 3. čuvanje test izveštaja i `.jar` fajla kao build artefakata.
+
+Kada svih 5 build-ova prođe, job `e2e` podiže PostgreSQL, RabbitMQ i Zipkin, pokreće svih 5 jar-ova
+i izvršava end-to-end testove nad celim sistemom.
 
 ## Health endpoint
 
