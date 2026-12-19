@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Aggregator pom: groups the 5 services so they can be built and analyzed with one command
+  (used by the SonarCloud job in CI). Services are still independent Maven projects and
+  can be built on their own from their folders. e2e-tests is not included because it needs
+  the whole system running.
+-->
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+	<modelVersion>4.0.0</modelVersion>
+
+	<groupId>com.gymflow</groupId>
+	<artifactId>gymflow</artifactId>
+	<version>0.0.1-SNAPSHOT</version>
+	<packaging>pom</packaging>
+	<name>gymflow</name>
+	<description>GymFlow aggregator for building and analyzing all services</description>
+
+	<modules>
+		<module>api-gateway</module>
+		<module>member-service</module>
+		<module>training-service</module>
+		<module>booking-service</module>
+		<module>notification-service</module>
+	</modules>
+
+	<properties>
+		<!-- SonarCloud -->
+		<sonar.organization>vujic04</sonar.organization>
+		<sonar.projectKey>Vujic04_GymFlow</sonar.projectKey>
+		<sonar.projectName>GymFlow</sonar.projectName>
+		<sonar.host.url>https://sonarcloud.io</sonar.host.url>
+
+		<!-- java:S6813 (use constructor injection instead of field @Autowired) is ignored:
+		     field injection with @Autowired is the required code style of the course -->
+		<sonar.issue.ignore.multicriteria>e1</sonar.issue.ignore.multicriteria>
+		<sonar.issue.ignore.multicriteria.e1.ruleKey>java:S6813</sonar.issue.ignore.multicriteria.e1.ruleKey>
+		<sonar.issue.ignore.multicriteria.e1.resourceKey>**/*.java</sonar.issue.ignore.multicriteria.e1.resourceKey>
+	</properties>
+
+	<build>
+		<pluginManagement>
+			<plugins>
+				<plugin>
+					<groupId>org.sonarsource.scanner.maven</groupId>
+					<artifactId>sonar-maven-plugin</artifactId>
+					<version>5.9.0.7382</version>
+				</plugin>
+			</plugins>
+		</pluginManagement>
+	</build>
+</project>
