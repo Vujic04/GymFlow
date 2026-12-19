@@ -11,6 +11,7 @@ razvijena kao DevOps projekat.
 - PostgreSQL
 - RabbitMQ
 - Micrometer (metrike u Prometheus formatu), Zipkin (trace-ovi)
+- Docker
 - GitHub Actions
 
 ## Servisi
@@ -33,6 +34,7 @@ razvijena kao DevOps projekat.
 - [e2e-tests](e2e-tests/README.md)
 - [CI pipeline](docs/ci-pipeline.md)
 - [Observability: logovi, metrike i trace-ovi](docs/observability.md)
+- [Docker kontejnerizacija](docs/docker.md)
 
 ## Pokretanje testova
 
@@ -62,6 +64,19 @@ Za svaki servis paralelno:
 
 Kada svih 5 build-ova prođe, job `e2e` podiže PostgreSQL, RabbitMQ i Zipkin, pokreće svih 5 jar-ova
 i izvršava end-to-end testove nad celim sistemom.
+
+Isto posle build-ova, job `docker` gradi Docker image svakog servisa (tagovi `latest` i `sha-<hash>`).
+
+## Docker
+
+Svaki servis ima multi-stage `Dockerfile` i `.dockerignore`. Build image-a iz root foldera:
+
+```bash
+docker build -t gymflow/member-service:latest member-service
+```
+
+Adrese baze, RabbitMQ-a, Zipkin-a i drugih servisa zadaju se env promenljivama pri pokretanju kontejnera.
+Detalji: [docs/docker.md](docs/docker.md).
 
 ## Health endpoint
 

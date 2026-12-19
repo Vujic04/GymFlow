@@ -6,7 +6,7 @@ Continuous Integration za GymFlow, realizovan kroz GitHub Actions.
 |---|---|
 | Fajl | `.github/workflows/ci.yml` |
 | Alat | GitHub Actions |
-| Grane | `feature/ci-pipeline` (PR #2), `feature/e2e-tests` (job `e2e`) |
+| Grane | `feature/ci-pipeline` (PR #2), `feature/e2e-tests` (job `e2e`), `feature/docker` (job `docker`) |
 
 ## Kada se pokreće
 
@@ -69,6 +69,20 @@ prava lozinka nije potrebna.
 Job je pre prvog push-a lokalno isproban sa istim koracima: privremeni PostgreSQL 18 u Docker-u,
 pravi jar-ovi i `java -jar`, rezultat 19/19.
 
+## Job `docker`: Docker image-i
+
+Pokreće se posle `build` job-a (`needs: build`), paralelno sa `e2e` job-om, kao matrix od 5 servisa.
+Gradi Docker image svakog servisa iz njegovog `Dockerfile`-a i taguje ga sa `latest` i `sha-<kratki hash>`.
+Image se ne objavljuje (`push: false`), a slojevi se keširaju u GitHub Actions kešu, pa je ponovni build brz.
+Na kraju se proverava da kontejner ne radi kao root.
+
+Detalji: [docs/docker.md](docker.md).
+
+```
+build (5x) ──┬──> e2e
+             └──> docker (5x)
+```
+
 ## Plan rada
 
 Rađeno na grani `feature/ci-pipeline`, kroz 3 commit-a. Pre commit-a je za svih 5 servisa lokalno pokrenuta
@@ -96,7 +110,6 @@ CI je uveden odmah posle prvog servisa, da bi svaki naredni pull request automat
 
 | Šta | Kontrolna tačka |
 |---|---|
-| Docker build svakog servisa | KT5 |
 | e2e job nad sistemom pokrenutim kroz docker compose umesto `java -jar` | KT6 |
 | Pokretanje sistema kroz docker compose | KT6 |
 | Statička analiza koda | KT7 |

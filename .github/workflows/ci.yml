@@ -53,6 +53,57 @@ jobs:
           name: jar-${{ matrix.service }}
           path: ${{ matrix.service }}/target/*.jar
 
+  docker:
+    name: Docker image ${{ matrix.service }}
+    # image se gradi tek kada servis prodje unit testove (radi paralelno sa e2e job-om)
+    needs: build
+    runs-on: ubuntu-latest
+
+    strategy:
+      fail-fast: false
+      matrix:
+        service:
+          - api-gateway
+          - member-service
+          - training-service
+          - booking-service
+          - notification-service
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v5
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      # tagovi: latest i sha-<kratki commit hash>
+      - name: Generate image tags
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: gymflow/${{ matrix.service }}
+          tags: |
+            type=raw,value=latest
+            type=sha
+
+      # image se ne objavljuje na registry (push: false), samo se gradi i proverava
+      - name: Build image
+        uses: docker/build-push-action@v6
+        with:
+          context: ${{ matrix.service }}
+          push: false
+          load: true
+          tags: ${{ steps.meta.outputs.tags }}
+          cache-from: type=gha,scope=${{ matrix.service }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.service }}
+
+      - name: Check image
+        run: |
+          docker image ls gymflow/${{ matrix.service }}
+          user=$(docker run --rm --entrypoint whoami gymflow/${{ matrix.service }}:latest)
+          echo "Container user: $user"
+          [ "$user" != "root" ] || { echo "Container must not run as root"; exit 1; }
+
   e2e:
     name: End-to-end tests
     # pokrece se tek kada svih 5 servisa prodje build i unit testove
