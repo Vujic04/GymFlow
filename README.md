@@ -35,6 +35,7 @@ razvijena kao DevOps projekat.
 - [CI pipeline](docs/ci-pipeline.md)
 - [Observability: logovi, metrike i trace-ovi](docs/observability.md)
 - [Docker kontejnerizacija](docs/docker.md)
+- [Docker Compose orkestracija](docs/docker-compose.md)
 
 ## Pokretanje testova
 
@@ -62,8 +63,8 @@ Za svaki servis paralelno:
 2. izvršavanje svih testova,
 3. čuvanje test izveštaja i `.jar` fajla kao build artefakata.
 
-Kada svih 5 build-ova prođe, job `e2e` podiže PostgreSQL, RabbitMQ i Zipkin, pokreće svih 5 jar-ova
-i izvršava end-to-end testove nad celim sistemom.
+Kada svih 5 build-ova prođe, job `e2e` podiže ceo sistem kroz `docker compose` i izvršava
+end-to-end testove nad njim.
 
 Isto posle build-ova, job `docker` gradi Docker image svakog servisa (tagovi `latest` i `sha-<hash>`).
 
@@ -77,6 +78,17 @@ docker build -t gymflow/member-service:latest member-service
 
 Adrese baze, RabbitMQ-a, Zipkin-a i drugih servisa zadaju se env promenljivama pri pokretanju kontejnera.
 Detalji: [docs/docker.md](docs/docker.md).
+
+## Pokretanje celog sistema (Docker Compose)
+
+```bash
+docker compose up -d      # PostgreSQL, RabbitMQ, Zipkin i 5 servisa
+docker compose ps         # svi treba da budu healthy
+docker compose down       # gašenje (podaci baze ostaju u volume-u)
+```
+
+Gateway je na `http://localhost:8080`, RabbitMQ UI na `http://localhost:15672`, Zipkin na `http://localhost:9411`,
+a PostgreSQL na portu `5433`. Detalji: [docs/docker-compose.md](docs/docker-compose.md).
 
 ## Health endpoint
 

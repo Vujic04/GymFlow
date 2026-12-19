@@ -124,9 +124,10 @@ done
 docker images "gymflow/*"
 ```
 
-## Pokretanje (ručno, do KT6)
+## Pokretanje jednog kontejnera ručno
 
-Primer za jedan servis. Pre pokretanja mora postojati Docker mreža i PostgreSQL u njoj:
+Ceo sistem se pokreće kroz docker compose ([docker-compose.md](docker-compose.md)). Ručno pokretanje je
+korisno za razumevanje i za proveru jednog image-a. Primer za jedan servis. Pre pokretanja mora postojati Docker mreža i PostgreSQL u njoj:
 
 ```bash
 docker network create gymflow-net
@@ -138,8 +139,8 @@ docker run -d --name gymflow-member --network gymflow-net -p 8081:8081 \
 ```
 
 `-p 8081:8081` otvara port kontejnera na računaru, pa servis odgovara na `http://localhost:8081`.
-Ručno povezivanje svih 5 servisa je naporno. U KT6 to radi `docker-compose.yml` jednom komandom
-(`docker compose up`).
+Ručno povezivanje svih 5 servisa je naporno. To radi `docker-compose.yml` jednom komandom
+(`docker compose up -d`).
 
 Korisne komande:
 
@@ -194,7 +195,6 @@ a ovako nisu potrebni ni tajni pristupni podaci (secrets).
 | 7 | `Add Docker image build job to CI pipeline` | job `docker` u CI-ju |
 | 8 | `Add Docker documentation` | ovaj dokument, dopune README-a i `docs/ci-pipeline.md` |
 
-## Sledeći korak (KT6)
+## Sledeći korak
 
-`docker-compose.yml` koji povezuje svih 5 servisa, PostgreSQL, RabbitMQ i Zipkin: zajednička mreža,
-env promenljive, healthcheck-ovi i volume za perzistenciju baze.
+Orkestracija celog sistema: [docker-compose.md](docker-compose.md).
