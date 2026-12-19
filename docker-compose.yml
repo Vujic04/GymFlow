@@ -52,8 +52,122 @@ services:
     networks:
       - gymflow-network
 
+  # ---------- Application services ----------
+  # healthcheck comes from each service's Dockerfile (GET /actuator/health)
+
+  member-service:
+    build: ./member-service
+    image: gymflow/member-service:latest
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/memberdb
+      SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:-postgres}
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+      MANAGEMENT_ZIPKIN_TRACING_ENDPOINT: http://zipkin:9411/api/v2/spans
+    ports:
+      - "8081:8081"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      zipkin:
+        condition: service_healthy
+    restart: unless-stopped
+    networks:
+      - gymflow-network
+
+  training-service:
+    build: ./training-service
+    image: gymflow/training-service:latest
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/trainingdb
+      SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:-postgres}
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+      MANAGEMENT_ZIPKIN_TRACING_ENDPOINT: http://zipkin:9411/api/v2/spans
+    ports:
+      - "8082:8082"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      zipkin:
+        condition: service_healthy
+    restart: unless-stopped
+    networks:
+      - gymflow-network
+
+  booking-service:
+    build: ./booking-service
+    image: gymflow/booking-service:latest
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/bookingdb
+      SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:-postgres}
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+      SPRING_RABBITMQ_HOST: rabbitmq
+      MEMBER_SERVICE_URL: http://member-service:8081
+      TRAINING_SERVICE_URL: http://training-service:8082
+      MANAGEMENT_ZIPKIN_TRACING_ENDPOINT: http://zipkin:9411/api/v2/spans
+    ports:
+      - "8083:8083"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      member-service:
+        condition: service_healthy
+      training-service:
+        condition: service_healthy
+    restart: unless-stopped
+    networks:
+      - gymflow-network
+
+  notification-service:
+    build: ./notification-service
+    image: gymflow/notification-service:latest
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/notificationdb
+      SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:-postgres}
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+      SPRING_RABBITMQ_HOST: rabbitmq
+      MANAGEMENT_ZIPKIN_TRACING_ENDPOINT: http://zipkin:9411/api/v2/spans
+    ports:
+      - "8084:8084"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      zipkin:
+        condition: service_healthy
+    restart: unless-stopped
+    networks:
+      - gymflow-network
+
+  api-gateway:
+    build: ./api-gateway
+    image: gymflow/api-gateway:latest
+    environment:
+      MEMBER_SERVICE_URL: http://member-service:8081
+      TRAINING_SERVICE_URL: http://training-service:8082
+      BOOKING_SERVICE_URL: http://booking-service:8083
+      NOTIFICATION_SERVICE_URL: http://notification-service:8084
+      MANAGEMENT_ZIPKIN_TRACING_ENDPOINT: http://zipkin:9411/api/v2/spans
+    ports:
+      - "8080:8080"
+    depends_on:
+      member-service:
+        condition: service_healthy
+      training-service:
+        condition: service_healthy
+      booking-service:
+        condition: service_healthy
+      notification-service:
+        condition: service_healthy
+    restart: unless-stopped
+    networks:
+      - gymflow-network
+
 networks:
   gymflow-network:
+    name: gymflow-network
     driver: bridge
 
 volumes:
