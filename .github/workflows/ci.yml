@@ -110,34 +110,6 @@ jobs:
     needs: build
     runs-on: ubuntu-latest
 
-    # PostgreSQL, RabbitMQ i Zipkin kao kontejneri na GitHub-ovoj masini (brisu se posle job-a)
-    services:
-      postgres:
-        image: postgres:18
-        env:
-          POSTGRES_USER: postgres
-          POSTGRES_PASSWORD: postgres
-        ports:
-          - 5432:5432
-        options: >-
-          --health-cmd "pg_isready -U postgres"
-          --health-interval 5s
-          --health-timeout 5s
-          --health-retries 20
-      rabbitmq:
-        image: rabbitmq:4-management
-        ports:
-          - 5672:5672
-        options: >-
-          --health-cmd "rabbitmq-diagnostics -q ping"
-          --health-interval 10s
-          --health-timeout 10s
-          --health-retries 20
-      zipkin:
-        image: openzipkin/zipkin
-        ports:
-          - 9411:9411
-
     steps:
       - name: Checkout repository
         uses: actions/checkout@v5
@@ -150,44 +122,21 @@ jobs:
           cache: maven
           cache-dependency-path: e2e-tests/pom.xml
 
-      # isti jar-ovi koje je napravio build job
-      - name: Download service jars
-        uses: actions/download-artifact@v5
-        with:
-          pattern: jar-*
-          path: jars
-
-      - name: Create databases
-        env:
-          PGPASSWORD: postgres
-        run: |
-          for db in memberdb trainingdb bookingdb notificationdb; do
-            psql -h localhost -U postgres -c "CREATE DATABASE $db"
-          done
-
-      - name: Start services
-        run: |
-          mkdir -p logs
-          for service in api-gateway member-service training-service booking-service notification-service; do
-            nohup java -jar jars/jar-$service/*.jar > logs/$service-console.log 2>&1 &
-          done
-
-      - name: Wait for services
-        run: |
-          for port in 8080 8081 8082 8083 8084; do
-            for i in $(seq 1 60); do
-              if curl -sf http://localhost:$port/actuator/health > /dev/null; then
-                echo "Service on port $port is UP"
-                break
-              fi
-              sleep 2
-            done
-            curl -sf http://localhost:$port/actuator/health > /dev/null || { echo "Service on port $port did not start"; exit 1; }
-          done
+      # ceo sistem iz docker-compose.yml: PostgreSQL, RabbitMQ, Zipkin i 5 servisa
+      # --wait ceka da svi kontejneri budu healthy
+      - name: Start system with docker compose
+        run: docker compose up -d --build --wait --wait-timeout 300
 
       - name: Run e2e tests
         working-directory: e2e-tests
         run: ./mvnw -B test
+
+      - name: Collect container logs
+        if: success() || failure()
+        run: |
+          mkdir -p logs
+          docker compose ps
+          docker compose logs --no-color > logs/docker-compose.log
 
       - name: Upload e2e test reports
         if: success() || failure()
@@ -202,3 +151,7 @@ jobs:
         with:
           name: service-logs-e2e
           path: logs/
+
+      - name: Stop system
+        if: always()
+        run: docker compose down -v

@@ -6,7 +6,7 @@ Continuous Integration za GymFlow, realizovan kroz GitHub Actions.
 |---|---|
 | Fajl | `.github/workflows/ci.yml` |
 | Alat | GitHub Actions |
-| Grane | `feature/ci-pipeline` (PR #2), `feature/e2e-tests` (job `e2e`), `feature/docker` (job `docker`) |
+| Grane | `feature/ci-pipeline` (PR #2), `feature/e2e-tests` (job `e2e`), `feature/docker` (job `docker`), `feature/docker-compose` (e2e kroz compose) |
 
 ## Kada se pokreće
 
@@ -44,30 +44,24 @@ Pokreće se **tek kada svih 5 build job-ova prođe** (`needs: build`) i testira 
 build (5 servisa paralelno) ──► e2e
 ```
 
-PostgreSQL, RabbitMQ i Zipkin se podižu kao **service containers** na GitHub-ovoj mašini i brišu se
-posle job-a. Lozinka baze je `postgres` (ista kao podrazumevana u `application.properties`), pa nikakva
-prava lozinka nije potrebna.
-
-| Kontejner | Image | Port |
-|---|---|---|
-| PostgreSQL | `postgres:18` | 5432 |
-| RabbitMQ | `rabbitmq:4-management` | 5672 |
-| Zipkin | `openzipkin/zipkin` | 9411 |
+Ceo sistem se podiže kroz **docker compose** (`docker-compose.yml`), isto kao lokalno: PostgreSQL, RabbitMQ,
+Zipkin i 5 servisa kao kontejneri. Lozinka baze je podrazumevana `postgres`, pa nikakva prava lozinka
+nije potrebna. Detalji: [docker-compose.md](docker-compose.md).
 
 | # | Korak | Opis |
 |---|---|---|
 | 1 | Checkout repository | preuzimanje koda |
-| 2 | Set up JDK 17 | Temurin 17 i keš Maven zavisnosti |
-| 3 | Download service jars | preuzima artefakte `jar-*` koje je napravio build job, tj. testiraju se **isti** jar-ovi |
-| 4 | Create databases | `memberdb`, `trainingdb`, `bookingdb`, `notificationdb` |
-| 5 | Start services | svih 5 servisa sa `java -jar` u pozadini, konzola u `logs/` |
-| 6 | Wait for services | čeka da `/actuator/health` svakog servisa odgovori (najviše 2 min po servisu) |
-| 7 | Run e2e tests | `./mvnw -B test` u `e2e-tests` |
-| 8 | Upload e2e test reports | artefakt `test-reports-e2e` |
-| 9 | Upload service logs | artefakt `service-logs-e2e` (konzola i JSON logovi servisa), koristan kada test padne |
+| 2 | Set up JDK 17 | Temurin 17 i keš Maven zavisnosti (za e2e projekat) |
+| 3 | Start system with docker compose | `docker compose up -d --build --wait --wait-timeout 300`: pravi image-e i čeka da svih 8 kontejnera bude `healthy` |
+| 4 | Run e2e tests | `./mvnw -B test` u `e2e-tests` |
+| 5 | Collect container logs | `docker compose ps` i `docker compose logs` u `logs/docker-compose.log` |
+| 6 | Upload e2e test reports | artefakt `test-reports-e2e` |
+| 7 | Upload service logs | artefakt `service-logs-e2e` (logovi svih kontejnera), koristan kada test padne |
+| 8 | Stop system | `docker compose down -v`, izvršava se uvek |
 
-Job je pre prvog push-a lokalno isproban sa istim koracima: privremeni PostgreSQL 18 u Docker-u,
-pravi jar-ovi i `java -jar`, rezultat 19/19.
+Do KT6 je ovaj job koristio GitHub *service containers* za infrastrukturu i pokretao jar-ove sa `java -jar`.
+Sada testira iste Docker image-e i istu konfiguraciju koji se koriste lokalno.
+Koraci su pre push-a lokalno ponovljeni od praznog stanja, rezultat 19/19.
 
 ## Job `docker`: Docker image-i
 
@@ -110,6 +104,4 @@ CI je uveden odmah posle prvog servisa, da bi svaki naredni pull request automat
 
 | Šta | Kontrolna tačka |
 |---|---|
-| e2e job nad sistemom pokrenutim kroz docker compose umesto `java -jar` | KT6 |
-| Pokretanje sistema kroz docker compose | KT6 |
 | Statička analiza koda | KT7 |

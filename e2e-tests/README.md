@@ -44,10 +44,20 @@ Detalji:
 
 ### U CI-ju (automatski)
 
-Na svaki push i PR, posle uspešnog build-a svih 5 servisa, job `e2e` podiže PostgreSQL, RabbitMQ i Zipkin,
-pokreće jar-ove koje je napravio build job i izvršava ove testove. Opis je u [docs/ci-pipeline.md](../docs/ci-pipeline.md).
+Na svaki push i PR, posle uspešnog build-a svih 5 servisa, job `e2e` podiže ceo sistem kroz
+`docker compose up --wait` i izvršava ove testove. Opis je u [docs/ci-pipeline.md](../docs/ci-pipeline.md).
 
-### Lokalno
+### Lokalno, nad docker compose-om
+
+```bash
+docker compose up -d --build --wait
+cd e2e-tests
+./mvnw clean test
+```
+
+Podaci završavaju u bazi u kontejneru, ne u lokalnom PostgreSQL-u.
+
+### Lokalno, nad servisima iz IntelliJ-a
 
 1. Pokreni Docker Desktop, pa `docker start rabbitmq` i `docker start zipkin`.
 2. Pokreni svih 5 servisa (npr. u IntelliJ-u).
