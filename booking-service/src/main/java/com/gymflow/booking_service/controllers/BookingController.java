@@ -1,6 +1,7 @@
 package com.gymflow.booking_service.controllers;
 
 import com.gymflow.booking_service.models.Booking;
+import com.gymflow.booking_service.models.BookingRequest;
 import com.gymflow.booking_service.services.BookingDetailsService;
 import com.gymflow.booking_service.services.BookingService;
 import org.slf4j.Logger;
@@ -59,9 +60,9 @@ public class BookingController {
     }
 
     @PostMapping
-    public ResponseEntity createBooking(@RequestBody Booking newBooking) {
+    public ResponseEntity createBooking(@RequestBody BookingRequest request) {
         try {
-            Booking createdBooking = bookingService.createBooking(newBooking);
+            Booking createdBooking = bookingService.createBooking(request.toBooking());
             return new ResponseEntity(createdBooking, HttpStatus.CREATED);
         } catch (Exception ex) {
             log.warn("Cannot create booking: {}", ex.getMessage());

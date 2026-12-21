@@ -22,6 +22,7 @@ import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
@@ -180,5 +181,29 @@ class BookingControllerIntegrationTest {
         mockMvc.perform(get("/booking/member/{memberId}", 1L))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(2));
+    }
+
+    // ID poslat u zahtjevu se ignorise: POST uvijek pravi novu rezervaciju i ne mijenja postojecu
+    @Test
+    void testCreateBookingIgnoresSentId() throws Exception {
+        Booking existingBooking = bookingRepository.save(
+                new Booking(2L, 3L, LocalDateTime.now(), Booking.STATUS_CONFIRMED));
+        mockMember(1L, true);
+        mockTraining(4L, 15);
+        Booking newBooking = new Booking(1L, 4L);
+        newBooking.setBookingId(existingBooking.getBookingId());
+
+        MvcResult result = mockMvc.perform(post("/booking")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(newBooking)))
+                .andExpect(status().isCreated())
+                .andReturn();
+
+        Booking createdBooking = objectMapper.readValue(
+                result.getResponse().getContentAsString(), Booking.class);
+
+        assertNotEquals(existingBooking.getBookingId(), createdBooking.getBookingId());
+        assertEquals(2L, bookingRepository.findById(existingBooking.getBookingId()).get().getMemberId());
+        assertEquals(2, bookingRepository.count());
     }
 }

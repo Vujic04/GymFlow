@@ -1,6 +1,7 @@
 package com.gymflow.training_service.controllers;
 
 import com.gymflow.training_service.models.Training;
+import com.gymflow.training_service.models.TrainingRequest;
 import com.gymflow.training_service.services.TrainingService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -41,9 +42,9 @@ public class TrainingController {
     }
 
     @PostMapping
-    public ResponseEntity createTraining(@RequestBody Training newTraining) {
+    public ResponseEntity createTraining(@RequestBody TrainingRequest request) {
         try {
-            Training addedTraining = trainingService.saveTraining(newTraining);
+            Training addedTraining = trainingService.saveTraining(request.toTraining());
             return new ResponseEntity(addedTraining, HttpStatus.CREATED);
         } catch (Exception ex) {
             log.warn("Cannot create training: {}", ex.getMessage());
@@ -52,9 +53,9 @@ public class TrainingController {
     }
 
     @PutMapping("/{trainingId}")
-    public ResponseEntity updateTraining(@PathVariable("trainingId") Long id, @RequestBody Training updatedTraining) {
+    public ResponseEntity updateTraining(@PathVariable("trainingId") Long id, @RequestBody TrainingRequest request) {
         try {
-            Training updated = trainingService.updateTraining(id, updatedTraining);
+            Training updated = trainingService.updateTraining(id, request.toTraining());
             return ResponseEntity.ok(updated);
         } catch (Exception ex) {
             log.warn("Cannot update training: {}", ex.getMessage());

@@ -15,6 +15,7 @@ import org.springframework.test.web.servlet.MvcResult;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
@@ -127,5 +128,27 @@ class MemberControllerIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(1))
                 .andExpect(jsonPath("$[0].email").value("ana@gmail.com"));
+    }
+
+    // ID poslat u zahtjevu se ignorise: POST uvijek pravi novog clana i ne mijenja postojeceg
+    @Test
+    void testCreateMemberIgnoresSentId() throws Exception {
+        Member existingMember = memberRepository.save(
+                new Member("Ana", "Anic", "ana@gmail.com", "YEARLY", true));
+        Member newMember = new Member("Petar", "Petrovic", "petar@gmail.com", "MONTHLY", true);
+        newMember.setMemberId(existingMember.getMemberId());
+
+        MvcResult result = mockMvc.perform(post("/member")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(newMember)))
+                .andExpect(status().isCreated())
+                .andReturn();
+
+        Member createdMember = objectMapper.readValue(
+                result.getResponse().getContentAsString(), Member.class);
+
+        assertNotEquals(existingMember.getMemberId(), createdMember.getMemberId());
+        assertEquals("Ana", memberRepository.findById(existingMember.getMemberId()).get().getFirstName());
+        assertEquals(2, memberRepository.count());
     }
 }

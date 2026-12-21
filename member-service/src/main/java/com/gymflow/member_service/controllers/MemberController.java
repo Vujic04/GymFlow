@@ -1,6 +1,7 @@
 package com.gymflow.member_service.controllers;
 
 import com.gymflow.member_service.models.Member;
+import com.gymflow.member_service.models.MemberRequest;
 import com.gymflow.member_service.services.MemberService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -41,9 +42,9 @@ public class MemberController {
     }
 
     @PostMapping
-    public ResponseEntity createMember(@RequestBody Member newMember) {
+    public ResponseEntity createMember(@RequestBody MemberRequest request) {
         try {
-            Member addedMember = memberService.saveMember(newMember);
+            Member addedMember = memberService.saveMember(request.toMember());
             return new ResponseEntity(addedMember, HttpStatus.CREATED);
         } catch (Exception ex) {
             log.warn("Cannot create member: {}", ex.getMessage());
@@ -52,9 +53,9 @@ public class MemberController {
     }
 
     @PutMapping("/{memberId}")
-    public ResponseEntity updateMember(@PathVariable("memberId") Long id, @RequestBody Member updatedMember) {
+    public ResponseEntity updateMember(@PathVariable("memberId") Long id, @RequestBody MemberRequest request) {
         try {
-            Member updated = memberService.updateMember(id, updatedMember);
+            Member updated = memberService.updateMember(id, request.toMember());
             return ResponseEntity.ok(updated);
         } catch (Exception ex) {
             log.warn("Cannot update member: {}", ex.getMessage());
