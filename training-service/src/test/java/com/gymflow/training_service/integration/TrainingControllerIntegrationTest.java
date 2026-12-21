@@ -17,6 +17,7 @@ import java.time.LocalDateTime;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
@@ -132,5 +133,27 @@ class TrainingControllerIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(1))
                 .andExpect(jsonPath("$[0].name").value("Yoga"));
+    }
+
+    // ID poslat u zahtjevu se ignorise: POST uvijek pravi novi trening i ne mijenja postojeci
+    @Test
+    void testCreateTrainingIgnoresSentId() throws Exception {
+        Training existingTraining = trainingRepository.save(
+                new Training("Pilates", "Ana Anic", START, 12));
+        Training newTraining = new Training("Yoga", "Jovana Petrovic", START, 15);
+        newTraining.setTrainingId(existingTraining.getTrainingId());
+
+        MvcResult result = mockMvc.perform(post("/training")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(newTraining)))
+                .andExpect(status().isCreated())
+                .andReturn();
+
+        Training createdTraining = objectMapper.readValue(
+                result.getResponse().getContentAsString(), Training.class);
+
+        assertNotEquals(existingTraining.getTrainingId(), createdTraining.getTrainingId());
+        assertEquals("Pilates", trainingRepository.findById(existingTraining.getTrainingId()).get().getName());
+        assertEquals(2, trainingRepository.count());
     }
 }

@@ -77,7 +77,6 @@ public class BookingService {
         newBooking.setBookingDate(LocalDateTime.now());
         newBooking.setStatus(Booking.STATUS_CONFIRMED);
         Booking result = bookingRepository.save(newBooking);
-        if (result == null) throw new Exception("Cannot save this booking!");
         log.info("Created booking {} for member {} and training {}", result.getBookingId(), result.getMemberId(), result.getTrainingId());
         bookingEventPublisher.publishBookingCreated(result);
         return result;
