@@ -35,7 +35,6 @@ public class MemberService {
         if (memberRepository.findByEmail(newMember.getEmail()).isPresent())
             throw new Exception("Member with this email already exists!");
         Member result = memberRepository.save(newMember);
-        if (result == null) throw new Exception("Cannot save this member!");
         log.info("Created member {}", result.getMemberId());
         return result;
     }

@@ -31,7 +31,6 @@ public class TrainingService {
     public Training saveTraining(Training newTraining) throws Exception {
         validateTraining(newTraining);
         Training result = trainingRepository.save(newTraining);
-        if (result == null) throw new Exception("Cannot save this training!");
         log.info("Created training {} ({}, capacity {})", result.getTrainingId(), result.getName(), result.getCapacity());
         return result;
     }
